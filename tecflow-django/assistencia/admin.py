@@ -30,7 +30,7 @@ class EquipamentoAdmin(admin.ModelAdmin):
 # Registro do model Tecnico
 @admin.register(Tecnico)
 class TecnicoAdmin(admin.ModelAdmin):
-    list_display = ("id", "nome", "email", "especialidade", "ativo")
+    list_display = ("id", "nome", "email", "especialidade", "ativo", "usuario")
     list_filter = ("ativo", "especialidade")
     search_fields = ("nome", "email")
     ordering = ("nome",)
