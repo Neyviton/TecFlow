@@ -1,6 +1,6 @@
 # fornece os tipos de campos e recurso do ORM do Django
 from django.db import models
-
+from django.conf import settings
 #fornece date e hora de acordo com as configurações do django
 from django.utils import timezone
 
@@ -60,6 +60,13 @@ class Tecnico(models.Model):
     especialidade = models.CharField(max_length=100)
     ativo = models.BooleanField(default=True)
 
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="tecnico",
+        null=True,
+        blank=True,
+    )
     class Meta:
         ordering = ["nome"]
         verbose_name = "Técnico"
