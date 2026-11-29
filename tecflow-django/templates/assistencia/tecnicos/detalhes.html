@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}Detalhes do técnico | TecFlow{% endblock %}
+
+{% block content %}
+
+<!-- Mensagens do sistema -->
+{% if messages %}
+    {% for mensagem in messages %}
+        <div class="alert alert-{{ mensagem.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            {{ mensagem }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Cabeçalho -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Detalhes do técnico</h1>
+        <p class="text-muted mb-0">
+            Informações cadastrais do técnico.
+        </p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'assistencia:tecnico_editar' tecnico.pk %}"
+           class="btn btn-primary">
+            Editar técnico
+        </a>
+
+        <a href="{% url 'assistencia:tecnicos_lista' %}"
+           class="btn btn-outline-secondary">
+            Voltar à lista
+        </a>
+    </div>
+</div>
+
+<!-- Informações do técnico -->
+<div class="card shadow-sm">
+    <div class="card-body p-4">
+
+        <div class="mb-4">
+            <h2 class="h4 fw-bold">{{ tecnico.nome }}</h2>
+
+            {% if tecnico.ativo %}
+                <span class="badge text-bg-success">Ativo</span>
+            {% else %}
+                <span class="badge text-bg-secondary">Inativo</span>
+            {% endif %}
+        </div>
+
+        <hr>
+
+        <!-- Dados cadastrais -->
+        <div class="row g-4">
+
+            <div class="col-md-6">
+                <label class="form-label text-muted">Nome</label>
+                <p class="fw-medium">{{ tecnico.nome }}</p>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label text-muted">E-mail</label>
+                <p class="fw-medium">
+                    {{ tecnico.email|default:"Não informado" }}
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label text-muted">Telefone</label>
+                <p class="fw-medium">
+                    {{ tecnico.telefone|default:"Não informado" }}
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label text-muted">Especialidade</label>
+                <p class="fw-medium">
+                    {{ tecnico.especialidade|default:"Não informada" }}
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label text-muted">Situação</label>
+                <p class="fw-medium">
+                    {% if tecnico.ativo %}
+                        <span class="text-success">Ativo</span>
+                    {% else %}
+                        <span class="text-secondary">Inativo</span>
+                    {% endif %}
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label text-muted">Usuário vinculado</label>
+                <p class="fw-medium">
+                    {% if tecnico.usuario %}
+                        {{ tecnico.usuario.username }}
+                    {% else %}
+                        Nenhum usuário vinculado
+                    {% endif %}
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- Exclusão -->
+<div class="card shadow-sm mt-4 border-danger">
+    <div class="card-body">
+        <h2 class="h5 text-danger">Excluir técnico</h2>
+
+        <p class="text-muted">
+            A exclusão remove o técnico do cadastro.
+            Caso exista um usuário vinculado, a exclusão poderá ser bloqueada.
+        </p>
+
+        <form method="post"
+              action="{% url 'assistencia:tecnico_excluir' tecnico.pk %}"
+              onsubmit="return confirm('Tem certeza que deseja excluir este técnico?');">
+            {% csrf_token %}
+
+            <button type="submit" class="btn btn-outline-danger">
+                Excluir técnico
+            </button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

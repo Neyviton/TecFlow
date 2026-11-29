@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Técnicos | TecFlow{% endblock %}
+
+{% block content %}
+
+<!-- Mensagens do sistema -->
+{% if messages %}
+    {% for mensagem in messages %}
+        <div class="alert alert-{{ mensagem.tags|default:'info' }} alert-dismissible fade show" role="alert">
+            {{ mensagem }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Cabeçalho -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="h2 fw-bold mb-1">Técnicos</h1>
+        <p class="text-muted mb-0">Gerencie a equipe técnica e suas especialidades.</p>
+    </div>
+
+    <a href="{% url 'assistencia:tecnico_criar' %}" class="btn btn-primary">
+        Cadastrar técnico
+    </a>
+</div>
+
+<!-- Pesquisa -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-2">
+            <div class="col-md-9">
+                <label for="pesquisa" class="form-label">Pesquisar técnico</label>
+                <input
+                    type="search"
+                    name="q"
+                    id="pesquisa"
+                    class="form-control"
+                    placeholder="Nome, e-mail, telefone ou especialidade"
+                    value="{{ request.GET.q }}"
+                >
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-outline-primary w-100">
+                    Pesquisar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabela de técnicos -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>Telefone</th>
+                        <th>E-mail</th>
+                        <th>Especialidade</th>
+                        <th>Situação</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tecnico in tecnicos %}
+                    <tr>
+                        <td>{{ tecnico.nome }}</td>
+                        <td>{{ tecnico.telefone|default:"—" }}</td>
+                        <td>{{ tecnico.email|default:"—" }}</td>
+                        <td>{{ tecnico.especialidade|default:"—" }}</td>
+                        <td>
+                            {% if tecnico.ativo %}
+                                <span class="badge text-bg-success">Ativo</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inativo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'assistencia:tecnico_detalhes' tecnico.pk %}" class="btn btn-sm btn-outline-info">
+                                Detalhes
+                            </a>
+                            <a href="{% url 'assistencia:tecnico_editar' tecnico.pk %}" class="btn btn-sm btn-outline-primary">
+                                Editar
+                            </a>
+                            <form
+                                method="post"
+                                action="{% url 'assistencia:tecnico_excluir' tecnico.pk %}"
+                                class="d-inline"
+                                onsubmit="return confirm('Tem certeza que deseja excluir este técnico?');"
+                            >
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    Excluir
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">
+                            {% if request.GET.q %}
+                                Nenhum técnico encontrado para essa pesquisa.
+                            {% else %}
+                                Nenhum técnico cadastrado.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
