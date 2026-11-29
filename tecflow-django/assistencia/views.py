@@ -1,5 +1,4 @@
-
-# Importações
+# ImportaÃ§Ãµes
 from django.contrib import messages
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
@@ -11,8 +10,9 @@ from .forms import (
     EquipamentoForm,
     OrdemServicoForm,
     PagamentoForm,
+    TecnicoForm,
 )
-from .models import Cliente, Equipamento, OrdemServico, Pagamento
+from .models import Cliente, Equipamento, Tecnico, OrdemServico, Pagamento
 
 
 # =========================
@@ -106,11 +106,11 @@ def cliente_excluir(request, pk):
 
     try:
         cliente.delete()
-        messages.success(request, 'Cliente excluído com sucesso!')
+        messages.success(request, 'Cliente excluÃ­do com sucesso!')
     except ProtectedError:
         messages.error(
             request,
-            'Não é possível excluir este cliente porque existem '
+            'NÃ£o Ã© possÃ­vel excluir este cliente porque existem '
             'equipamentos vinculados a ele.',
         )
 
@@ -227,15 +227,15 @@ def equipamento_excluir(request, pk):
         equipamento.delete()
         messages.success(
             request,
-            'Equipamento excluído com sucesso!',
+            'Equipamento excluÃ­do com sucesso!',
         )
         return redirect('assistencia:equipamentos_lista')
 
     except ProtectedError:
         messages.error(
             request,
-            'Não é possível excluir este equipamento porque ele '
-            'está vinculado a uma ordem de serviço.',
+            'NÃ£o Ã© possÃ­vel excluir este equipamento porque ele '
+            'estÃ¡ vinculado a uma ordem de serviÃ§o.',
         )
         return redirect(
             'assistencia:equipamento_detalhes',
@@ -244,7 +244,7 @@ def equipamento_excluir(request, pk):
 
 
 # =========================
-# ORDENS DE SERVIÇO
+# ORDENS DE SERVIÃ‡O
 # =========================
 
 def ordens_servico_lista(request):
@@ -280,7 +280,7 @@ def ordem_servico_criar(request):
             ordem = form.save()
             messages.success(
                 request,
-                'Ordem de serviço cadastrada com sucesso!',
+                'Ordem de serviÃ§o cadastrada com sucesso!',
             )
             return redirect(
                 'assistencia:ordem_servico_detalhes',
@@ -293,7 +293,7 @@ def ordem_servico_criar(request):
         request,
         'assistencia/ordens/formulario.html',
         {
-            'titulo': 'Cadastrar ordem de serviço',
+            'titulo': 'Cadastrar ordem de serviÃ§o',
             'modo': 'criar',
             'form': form,
         },
@@ -330,7 +330,7 @@ def ordem_servico_editar(request, pk):
             form.save()
             messages.success(
                 request,
-                'Ordem de serviço atualizada com sucesso!',
+                'Ordem de serviÃ§o atualizada com sucesso!',
             )
             return redirect(
                 'assistencia:ordem_servico_detalhes',
@@ -343,7 +343,7 @@ def ordem_servico_editar(request, pk):
         request,
         'assistencia/ordens/formulario.html',
         {
-            'titulo': 'Editar ordem de serviço',
+            'titulo': 'Editar ordem de serviÃ§o',
             'modo': 'editar',
             'ordem': ordem,
             'form': form,
@@ -440,3 +440,90 @@ def pagamento_editar(request, pk):
             'form': form,
         },
     )
+
+# =========================
+# TECNICOS
+# =========================
+
+def tecnicos_lista(request):
+    termo = request.GET.get('q', '').strip()
+    tecnicos = Tecnico.objects.all().order_by('nome')
+
+    if termo:
+        tecnicos = tecnicos.filter(
+            Q(nome__icontains=termo)
+            | Q(email__icontains=termo)
+            | Q(telefone__icontains=termo)
+            | Q(especialidade__icontains=termo)
+        )
+
+    return render(
+        request,
+        'assistencia/tecnicos/lista.html',
+        {'tecnicos': tecnicos},
+    )
+
+
+def tecnico_criar(request):
+    if request.method == 'POST':
+        form = TecnicoForm(request.POST)
+
+        if form.is_valid():
+            tecnico = form.save()
+            messages.success(request, 'Tecnico cadastrado com sucesso!')
+            return redirect('assistencia:tecnico_detalhes', pk=tecnico.pk)
+    else:
+        form = TecnicoForm()
+
+    return render(
+        request,
+        'assistencia/tecnicos/formulario.html',
+        {'titulo': 'Cadastrar tecnico', 'form': form},
+    )
+
+
+def tecnico_detalhes(request, pk):
+    tecnico = get_object_or_404(Tecnico, pk=pk)
+
+    return render(
+        request,
+        'assistencia/tecnicos/detalhes.html',
+        {'tecnico': tecnico},
+    )
+
+
+def tecnico_editar(request, pk):
+    tecnico = get_object_or_404(Tecnico, pk=pk)
+
+    if request.method == 'POST':
+        form = TecnicoForm(request.POST, instance=tecnico)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Tecnico atualizado com sucesso!')
+            return redirect('assistencia:tecnico_detalhes', pk=tecnico.pk)
+    else:
+        form = TecnicoForm(instance=tecnico)
+
+    return render(
+        request,
+        'assistencia/tecnicos/formulario.html',
+        {'titulo': 'Editar tecnico', 'tecnico': tecnico, 'form': form},
+    )
+
+
+@require_POST
+def tecnico_excluir(request, pk):
+    tecnico = get_object_or_404(Tecnico, pk=pk)
+
+    try:
+        tecnico.delete()
+        messages.success(request, 'Tecnico excluido com sucesso!')
+        return redirect('assistencia:tecnicos_lista')
+    except ProtectedError:
+        messages.error(
+            request,
+            'Nao foi possivel excluir este tecnico porque ele possui '
+            'um usuario vinculado que protege sua exclusao.',
+        )
+        return redirect('assistencia:tecnico_detalhes', pk=tecnico.pk)
