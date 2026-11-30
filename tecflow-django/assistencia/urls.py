@@ -39,4 +39,9 @@ urlpatterns = [
     path('pagamentos/novo/', views.pagamento_criar, name='pagamento_criar'),
     path('pagamentos/<int:pk>/', views.pagamento_detalhes, name='pagamento_detalhes'),
     path('pagamentos/<int:pk>/editar/', views.pagamento_editar, name='pagamento_editar'),
+
+    # Area do tecnico
+    path('tecnico/painel/', views.painel_tecnico, name='painel_tecnico'),
+    path('tecnico/ordens/', views.minhas_ordens, name='minhas_ordens'),
+    path('tecnico/ordens/<int:pk>/', views.detalhes_ordem, name='detalhes_ordem'),
 ]

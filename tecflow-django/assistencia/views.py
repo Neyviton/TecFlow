@@ -1,11 +1,13 @@
 # ImportaÃ§Ãµes
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 
 from .forms import (
+    AndamentoOrdemForm,
     ClienteForm,
     EquipamentoForm,
     OrdemServicoForm,
@@ -527,3 +529,151 @@ def tecnico_excluir(request, pk):
             'um usuario vinculado que protege sua exclusao.',
         )
         return redirect('assistencia:tecnico_detalhes', pk=tecnico.pk)
+
+
+# =========================
+# AREA DO TECNICO
+# =========================
+
+# Mensagem mostrada quando o usuário não é um técnico ativo
+MSG_SEM_TECNICO = 'Acesso negado: sua conta não está ligada a um técnico ativo.'
+
+
+# Procura o técnico ativo ligado ao usuário que fez login.
+# Retorna None se o usuário não for um técnico.
+def obter_tecnico(request):
+    return Tecnico.objects.filter(usuario=request.user, ativo=True).first()
+
+
+# Mensagem de acesso negado e volta para o início
+def acesso_negado(request, texto):
+    messages.error(request, texto)
+    return redirect('assistencia:dashboard')
+
+
+# Painel: dados do técnico, total de ordens e resumo por status
+# Template: assistencia/tecnico/painel.html
+@login_required
+def painel_tecnico(request):
+    tecnico = obter_tecnico(request)
+
+    if tecnico is None:
+        return acesso_negado(request, MSG_SEM_TECNICO)
+
+    # Somente as ordens deste técnico
+    ordens = OrdemServico.objects.filter(tecnico=tecnico)
+
+    # Quantas ordens existem em cada status
+    # (uma contagem por status: é simples de ler e a lista é pequena)
+    resumo = []
+    for codigo, nome in OrdemServico.STATUS_CHOICES:
+        resumo.append({
+            'status': nome,
+            'total': ordens.filter(status=codigo).count(),
+        })
+
+    # Ordens que ainda precisam de trabalho do técnico
+    em_aberto = ordens.exclude(
+        status__in=['CONCLUIDA', 'ENTREGUE', 'CANCELADA']
+    ).count()
+
+    # As 5 ordens mais recentes
+    recentes = ordens.select_related(
+        'equipamento',
+        'equipamento__cliente',
+    )[:5]
+
+    return render(
+        request,
+        'assistencia/tecnico/painel.html',
+        {
+            'tecnico': tecnico,
+            'total_ordens': ordens.count(),
+            'em_aberto': em_aberto,
+            'resumo': resumo,
+            'ordens_recentes': recentes,
+        },
+    )
+
+
+# Lista só as ordens do técnico logado
+# Template: assistencia/tecnico/minhas_ordens.html
+@login_required
+def minhas_ordens(request):
+    tecnico = obter_tecnico(request)
+
+    if tecnico is None:
+        return acesso_negado(request, MSG_SEM_TECNICO)
+
+    ordens = OrdemServico.objects.filter(tecnico=tecnico).select_related(
+        'equipamento',
+        'equipamento__cliente',
+    )
+
+    return render(
+        request,
+        'assistencia/tecnico/minhas_ordens.html',
+        {
+            'tecnico': tecnico,
+            'ordens': ordens,
+        },
+    )
+
+
+# Mostra os detalhes de uma ordem e permite atualizar o andamento
+# Template: assistencia/tecnico/detalhes_ordem.html
+@login_required
+def detalhes_ordem(request, pk):
+    tecnico = obter_tecnico(request)
+
+    if tecnico is None:
+        return acesso_negado(request, MSG_SEM_TECNICO)
+
+    ordem = get_object_or_404(
+        OrdemServico.objects.select_related(
+            'equipamento',
+            'equipamento__cliente',
+        ),
+        pk=pk,
+    )
+
+    # Segurança: o técnico só vê e altera as próprias ordens
+    if ordem.tecnico_id != tecnico.pk:
+        messages.error(
+            request,
+            'Acesso negado: esta ordem não está atribuída a você.',
+        )
+        return redirect('assistencia:minhas_ordens')
+
+    # Ordem já entregue ou cancelada não pode mais ser alterada
+    ordem_fechada = ordem.status in ['ENTREGUE', 'CANCELADA']
+
+    if request.method == 'POST':
+        if ordem_fechada:
+            messages.warning(
+                request,
+                'Esta ordem está encerrada e não pode ser alterada.',
+            )
+            return redirect('assistencia:detalhes_ordem', pk=ordem.pk)
+
+        form = AndamentoOrdemForm(request.POST, instance=ordem)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Ordem de serviço atualizada!')
+            return redirect('assistencia:detalhes_ordem', pk=ordem.pk)
+
+        messages.error(request, 'Erro ao atualizar a ordem. Verifique os campos.')
+    else:
+        form = AndamentoOrdemForm(instance=ordem)
+
+    return render(
+        request,
+        'assistencia/tecnico/detalhes_ordem.html',
+        {
+            'tecnico': tecnico,
+            'ordem': ordem,
+            'form': form,
+            'ordem_fechada': ordem_fechada,
+        },
+    )

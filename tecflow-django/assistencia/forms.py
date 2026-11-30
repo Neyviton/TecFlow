@@ -394,3 +394,55 @@ class PagamentoForm(forms.ModelForm):
             ('', 'Selecione a forma'),
             *Pagamento.FormaPagamento.choices,
         ]
+
+
+# Formulário usado pelo técnico para atualizar o andamento da ordem.
+# Só permite mexer no status e no diagnóstico (o resto fica com a recepção).
+class AndamentoOrdemForm(forms.ModelForm):
+
+    # Status que o técnico NÃO pode escolher (são feitos pela recepção)
+    STATUS_BLOQUEADOS = ['ENTREGUE', 'CANCELADA']
+
+    class Meta:
+        model = OrdemServico
+        fields = ['status', 'diagnostico']
+
+        labels = {
+            'status': 'Status da ordem',
+            'diagnostico': 'Diagnóstico técnico',
+        }
+
+        widgets = {
+            'status': forms.Select(attrs={'class': 'form-select'}),
+            'diagnostico': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 4,
+                'placeholder': 'Descreva o que foi feito ou encontrado...',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Monta a lista de status sem os que o técnico não pode usar
+        opcoes = []
+        for valor, nome in OrdemServico.STATUS_CHOICES:
+            if valor not in self.STATUS_BLOQUEADOS:
+                opcoes.append((valor, nome))
+
+        self.fields['status'].choices = opcoes
+
+    # Regra de negócio: só conclui se o orçamento estiver aprovado
+    def clean(self):
+        dados = super().clean()
+        ordem = self.instance
+
+        if dados.get('status') == 'CONCLUIDA':
+            if ordem.orcamento is None or not ordem.orcamento_aprovado:
+                self.add_error(
+                    'status',
+                    'Para concluir, a ordem precisa de um orçamento '
+                    'definido e aprovado pelo cliente.',
+                )
+
+        return dados
