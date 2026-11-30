@@ -42,13 +42,33 @@
             </button>
 
             <div class="collapse navbar-collapse" id="menuPrincipal">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item">
-                        <a class="nav-link"
-                           href="{% url 'assistencia:dashboard' %}">
-                            Dashboard
-                        </a>
-                    </li>
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{% url 'assistencia:dashboard' %}">
+                                Dashboard
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <span class="nav-link text-light">
+                                Olá, {{ user.username }}
+                            </span>
+                        </li>
+
+                        <li class="nav-item">
+                            <form method="post" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="btn btn-outline-light btn-sm ms-lg-2">
+                                    Sair
+                                </button>
+                            </form>
+                        </li>
+                    {% endif %}
+
                 </ul>
             </div>
         </div>
